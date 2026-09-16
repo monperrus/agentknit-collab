@@ -20,10 +20,10 @@ class FakeCollab:
             raise CollabError(f"{path} is not part of the collab session")
         return self.documents[path]
 
-    def write(self, path: str, content: str) -> int:
-        self.read(path)
+    def write(self, path: str, content: str) -> tuple[int, bool]:
+        created = path not in self.documents
         self.documents[path] = content
-        return len(content.encode())
+        return len(content.encode()), created
 
     def replace(self, path: str, old: str, new: str, *, all: bool = False) -> int:
         content = self.read(path)
@@ -80,6 +80,15 @@ def test_write_file_goes_through_the_session():
     assert collab.documents["notes.md"] == "new\n"
     assert meta["files"] == ["notes.md"]
     assert "collab session" in text
+    assert "wrote" in text
+
+
+def test_write_file_creates_an_unshared_path():
+    collab, tools = tools_of({})
+    text, meta = tools["write_file"]("new.md", "hello\n")
+    assert collab.documents["new.md"] == "hello\n"
+    assert meta["ok"] is True
+    assert "created" in text
 
 
 def test_update_file_replaces_one_occurrence():

@@ -165,9 +165,15 @@ class CollabClient:
         """Content of a shared document, as of now."""
         return str(self._request("GET", "/doc", {"path": path})["content"])
 
-    def write(self, path: str, content: str) -> int:
-        """Replace a document's content; returns the number of bytes."""
-        return int(self._request("PUT", "/doc", {"path": path}, {"content": content})["bytes"])
+    def write(self, path: str, content: str) -> tuple[int, bool]:
+        """Replace a document's content; returns ``(bytes, created)``.
+
+        A path the session does not share yet is created: the watcher writes
+        the file, and its parent directories, as soon as the document has
+        content.
+        """
+        result = self._request("PUT", "/doc", {"path": path}, {"content": content})
+        return int(result["bytes"]), bool(result.get("created"))
 
     def replace(self, path: str, old: str, new: str, *, all: bool = False) -> int:
         """Replace ``old`` by ``new`` in a document; returns the count.

@@ -10,8 +10,8 @@
 set -euo pipefail
 
 HERE=$(cd "$(dirname "$0")" && pwd)
-COLLAB_REPO=${COLLAB_REPO:-$(cd "$HERE/.." && pwd)/collab}
-TASK=${1:-"Fix the typo in notes.md and rename greet() to hello() in app.py"}
+export COLLAB_REPO=${COLLAB_REPO:-$(cd "$HERE/.." && pwd)/collab}
+TASK=${1:-"Fix the typo in notes.md, rename greet() to hello() in app.py, and add a README.md with a one-line description of this project"}
 WORK=$(mktemp -d)
 trap 'kill ${RELAY_PID:-} ${WATCHER_PID:-} 2>/dev/null || true; rm -rf "$WORK"' EXIT
 
@@ -19,7 +19,7 @@ mkdir -p "$WORK/shared"
 printf 'def greet():\n    return "hi"\n' > "$WORK/shared/app.py"
 printf '# Notes\n\nTODO: descrbe the project\n' > "$WORK/shared/notes.md"
 
-node "$HERE/bridge/test/mock-relay.js" --port 0 > "$WORK/relay.json" &
+node "$HERE/bridge/test/mock-relay.js" > "$WORK/relay.json" &
 RELAY_PID=$!
 until [ -s "$WORK/relay.json" ]; do sleep 0.1; done
 PORT=$(python3 -c "import json;print(json.load(open('$WORK/relay.json'))['port'])")

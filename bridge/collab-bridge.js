@@ -13,7 +13,9 @@
 //   GET    /health                -> {"ok":true,...}
 //   GET    /files                 -> {"tree":[...],"paths":[...]}
 //   GET    /doc?path=P            -> {"content":"...","exists":true}
-//   PUT    /doc?path=P   {content}        -> {"bytes":N}
+//   PUT    /doc?path=P   {content}        -> {"bytes":N,"created":false}
+//                                            (a path the session does not share
+//                                            yet is created by the watcher)
 //   PATCH  /doc?path=P   {old,new,all}    -> {"replacements":N}
 //
 // Usage: collab-bridge.js --relay wss://collab.gakoy.com --token <hex> [--port 0]
@@ -145,11 +147,13 @@ function join(path) {
 // the watcher to open the file once a peer shows up, and the watcher then
 // pushes what is on disk. So wait for the sync, then for the content to stop
 // moving.
-async function readDoc(path) {
+async function readDoc(path, { expectContent = true } = {}) {
   const entry = join(path)
   const deadline = Date.now() + SYNC_TIMEOUT_MS
   while (!entry.provider.isSynced && Date.now() < deadline) await sleep(25)
-  while (Date.now() < deadline) {
+  // A path the session does not share has nothing to wait for: it is about to
+  // be created by the very write that asked for it.
+  while (expectContent && Date.now() < deadline) {
     const quiet = Date.now() - entry.lastUpdate
     if (entry.lastUpdate && quiet >= SETTLE_MS) break
     if (!entry.lastUpdate && Date.now() > deadline - SYNC_TIMEOUT_MS / 2) {
@@ -234,22 +238,24 @@ const server = http.createServer(async (req, res) => {
       const known = tree ? flatten(tree).includes(path) : null
 
       if (req.method === 'GET') {
-        const entry = await readDoc(path)
+        const entry = await readDoc(path, { expectContent: known !== false })
         return send(res, 200, { content: entry.ytext.toString(), exists: known !== false })
       }
 
       if (req.method === 'PUT') {
         const body = await readBody(req)
         if (typeof body.content !== 'string') return send(res, 400, { error: 'missing content' })
-        if (known === false) {
-          return send(res, 404, {
-            error: `${path} is not part of the collab session; the session only shares files that already exist on disk`,
-          })
+        // Writing into the document of a path the session does not share yet
+        // creates the file: the watcher writes it out the moment the document
+        // has content. An empty creation would create nothing, so refuse it
+        // rather than report a success that never reaches the disk.
+        if (known === false && body.content === '') {
+          return send(res, 400, { error: `refusing to create ${path} with no content` })
         }
-        const entry = await readDoc(path)
+        const entry = await readDoc(path, { expectContent: known !== false })
         setText(entry.ydoc, entry.ytext, body.content)
         await flush(entry)
-        return send(res, 200, { bytes: Buffer.byteLength(body.content), path })
+        return send(res, 200, { bytes: Buffer.byteLength(body.content), path, created: known === false })
       }
 
       if (req.method === 'PATCH') {
@@ -257,7 +263,8 @@ const server = http.createServer(async (req, res) => {
         const oldStr = String(body.old ?? '')
         const newStr = String(body.new ?? '')
         if (!oldStr) return send(res, 400, { error: 'missing old' })
-        if (known === false) return send(res, 404, { error: `${path} is not part of the collab session` })
+        // Nothing to replace in a file the session does not have.
+        if (known === false) return send(res, 404, { error: `${path} is not shared in this collab session` })
 
         const entry = await readDoc(path)
         const current = entry.ytext.toString()

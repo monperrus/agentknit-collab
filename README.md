@@ -94,6 +94,7 @@ with CollabClient(Session.from_url(editor_url)) as collab:
 GET    /files            the shared file tree (SSE /api/watch on the relay)
 GET    /doc?path=P       the document's current text
 PUT    /doc?path=P       replace the text          {"content": …}
+                         (an unshared path is created)
 PATCH  /doc?path=P       replace a region          {"old": …, "new": …, "all": false}
 ```
 
@@ -102,11 +103,13 @@ when a tool call returns, the change has reached the file on disk. ⏱️
 
 ## Known limitations
 
-* **No file creation.** 🚧 A collab session only shares files that already exist
-  on disk, and the protocol has no "create file" operation — the watcher opens a
-  document only for an existing path. `write_file` on an unknown path fails with
-  an explicit error, and the system prompt tells the model so. Creating files
-  would need a new message in the collab protocol (watcher-side `create`).
+* **Needs a recent collab.** 🧷 Creating a file is a collab feature added for
+  this prototype (`collab` ≥ commit `e41416c`, "create a file by writing into
+  its document"): the watcher writes a file, and its parent directories, as
+  soon as an unknown document has content. Against an older watcher,
+  `write_file` on an unknown path reports success while nothing appears on
+  disk. `update_file` on an unknown path always fails — there is nothing to
+  replace.
 * **No shell, no search.** The agent is deliberately limited to the four file
   tools, to keep the "everything goes through collab" property obvious.
 * **Text files only**, like collab itself.
@@ -117,13 +120,14 @@ when a tool call returns, the change has reached the file on disk. ⏱️
 pytest
 ```
 
-The end-to-end tests run the whole stack offline: a local mock relay
-(`bridge/test/mock-relay.js`, implementing the three endpoints the hosted relay
-exposes), the real `gakoy-collab` watcher from a sibling checkout of the
+The end-to-end tests run the whole stack offline: collab's own test relay
+(`bridge/test/mock-relay.js` runs `test/mock-relay.js` from the `collab`
+checkout), the real `gakoy-collab` watcher from a sibling checkout of the
 `collab` repository (or `COLLAB_REPO=…`), and the bridge. They assert that an
-agent edit lands on disk, that a disk edit is visible to the agent, and that a
-human edit made between two agent operations is not lost. They are skipped when
-Node, the npm dependencies or the `collab` checkout are missing.
+agent edit lands on disk, that a disk edit is visible to the agent, that a file
+written to an unshared path is created, and that a human edit made between two
+agent operations is not lost. They are skipped when Node, the npm dependencies
+or the `collab` checkout are missing.
 
 ## License
 

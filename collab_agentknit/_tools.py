@@ -54,10 +54,11 @@ def build_tools(collab: CollabClient) -> list[Tool]:
 
     def write_file(path: str, content: str) -> tuple[str, dict[str, object]]:
         try:
-            size = collab.write(path, content)
+            size, created = collab.write(path, content)
         except CollabError as e:
             return _fail(f"ERROR: write_file: {e}")
-        return _ok(f"OK: wrote {size} bytes to {path} through the collab session",
+        verb = "created" if created else "wrote"
+        return _ok(f"OK: {verb} {path} ({size} bytes) through the collab session",
                    files=[path],
                    diff_summary={"path": path, "added": len(content.splitlines()), "removed": 0})
 
@@ -99,8 +100,8 @@ def build_tools(collab: CollabClient) -> list[Tool]:
         ),
         Tool(
             "write_file",
-            "Write (or overwrite) a file shared in the collaborative session. "
-            "The file must already exist in the session.",
+            "Write a file in the collaborative session, overwriting it if it is "
+            "already shared and creating it otherwise.",
             write_file,
             parameters={
                 "type": "object",
@@ -149,7 +150,8 @@ collaborative editing session (a CRDT shared with a human working in a browser
 editor on the same files, right now).
 
 Consequences you must respect:
-- Only the files listed by list_files exist; you cannot create new files.
+- list_files shows the files that exist; write_file on any other path creates
+  that file (and its directories) in the shared folder.
 - A file may change between two of your reads because the human edited it.
   Re-read before an edit you based on an older read.
 - Prefer update_file over write_file: it edits one region, so concurrent human

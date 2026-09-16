@@ -89,11 +89,47 @@ def test_tools_write_through_the_session(collab):
     assert wait_for(folder / "app.py", 'def greet():\n    return "salut"\n')
 
 
-def test_creating_a_file_is_refused(collab):
-    """A collab session shares existing files; it has no create operation."""
+def test_writing_an_unshared_path_creates_the_file(collab):
+    """Creating a file is writing into a document the session does not have."""
     client, folder = collab
     tools = {tool.name: tool.fn for tool in build_tools(client)}
-    text, meta = tools["write_file"]("brand-new.md", "x")
+    text, meta = tools["write_file"]("brand-new.md", "created by the agent\n")
+    assert meta["ok"] is True
+    assert "created" in text
+    assert wait_for(folder / "brand-new.md", "created by the agent\n") == "created by the agent\n"
+
+
+def test_creating_a_file_in_a_new_directory(collab):
+    client, folder = collab
+    client.write("src/deep/mod.py", "VALUE = 1\n")
+    assert wait_for(folder / "src/deep/mod.py", "VALUE = 1\n") == "VALUE = 1\n"
+
+
+def test_a_created_file_joins_the_session(collab):
+    client, folder = collab
+    client.write("added.md", "hello\n")
+    wait_for(folder / "added.md", "hello\n")
+    deadline = time.monotonic() + 10
+    while "added.md" not in client.files() and time.monotonic() < deadline:
+        time.sleep(0.2)
+    assert "added.md" in client.files()
+    assert client.read("added.md") == "hello\n"
+
+
+def test_creating_an_empty_file_is_refused(collab):
+    """An empty document creates nothing on disk, so do not claim otherwise."""
+    client, folder = collab
+    tools = {tool.name: tool.fn for tool in build_tools(client)}
+    text, meta = tools["write_file"]("empty.md", "")
     assert meta["ok"] is False
-    assert "not part of the collab session" in text
-    assert not (folder / "brand-new.md").exists()
+    assert "no content" in text
+    time.sleep(1)
+    assert not (folder / "empty.md").exists()
+
+
+def test_updating_an_unshared_path_fails(collab):
+    client, _ = collab
+    tools = {tool.name: tool.fn for tool in build_tools(client)}
+    text, meta = tools["update_file"]("nowhere.md", "a", "b")
+    assert meta["ok"] is False
+    assert "not shared" in text

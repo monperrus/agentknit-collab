@@ -2,8 +2,8 @@
 
 The session is the real thing minus the hosted relay: the actual
 ``gakoy-collab`` watcher (from a sibling checkout of the ``collab`` repository,
-or from ``COLLAB_REPO``), a local mock relay implementing the three endpoints
-the relay exposes, and a shared folder with a couple of files in it.
+or from ``COLLAB_REPO``), that checkout's own mock relay, and a shared folder
+with a couple of files in it.
 """
 
 from __future__ import annotations
@@ -34,6 +34,8 @@ def _requirements_met() -> str | None:
         return f"the collab watcher was not found at {COLLAB_REPO} (set COLLAB_REPO)"
     if not (COLLAB_REPO / "node_modules").is_dir():
         return f"collab dependencies are not installed in {COLLAB_REPO}"
+    if not (COLLAB_REPO / "test" / "mock-relay.js").is_file():
+        return f"the collab checkout at {COLLAB_REPO} predates its test relay"
     return None
 
 
@@ -65,8 +67,9 @@ def collab_session(shared_folder: Path):
     from collab_agentknit import Session
 
     relay = subprocess.Popen(
-        ["node", str(MOCK_RELAY), "--port", "0"],
+        ["node", str(MOCK_RELAY)],
         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, cwd=BRIDGE_DIR,
+        env={**os.environ, "COLLAB_REPO": str(COLLAB_REPO)},
     )
     assert relay.stdout is not None
     port = json.loads(relay.stdout.readline())["port"]
