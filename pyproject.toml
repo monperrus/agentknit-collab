@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "collab-agentknit"
+name = "agentknit-collab"
 version = "0.1.0"
 description = "Proof of concept: an agentknit coding agent whose read/write/edit tools run on a gakoy-collab CRDT session instead of the local filesystem."
 readme = "README.md"
@@ -17,10 +17,10 @@ dependencies = ["agentknit"]
 dev = ["pytest", "pytest-cov", "mypy", "ruff"]
 
 [project.scripts]
-collab-agent = "collab_agentknit._cli:main"
+agentknit-collab = "agentknit_collab._cli:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["collab_agentknit"]
+packages = ["agentknit_collab"]
 artifacts = ["bridge/collab-bridge.js", "bridge/merge.js", "bridge/package.json"]
 
 [tool.pytest.ini_options]

@@ -5,7 +5,7 @@ file tools are backed by a `@gakoy/collab <https://www.npmjs.com/package/@gakoy/
 session, so the agent edits the very same CRDT documents a human is editing in
 the browser — instead of racing them on the filesystem.
 
-    from collab_agentknit import CollabClient, Session, build_tools
+    from agentknit_collab import CollabClient, Session, build_tools
 
     with CollabClient(Session.from_url(editor_url)) as collab:
         tools = build_tools(collab)

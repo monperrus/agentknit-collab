@@ -47,9 +47,9 @@ echo "Editor URL    : $URL"
 echo
 
 if [ $# -eq 0 ]; then
-  collab-agent --url "$URL"          # REPL
+  agentknit-collab --url "$URL"          # REPL
 elif [ "$1" = "--list" ]; then
-  collab-agent --url "$URL" --list
+  agentknit-collab --url "$URL" --list
 else
-  collab-agent --url "$URL" "$*"
+  agentknit-collab --url "$URL" "$*"
 fi

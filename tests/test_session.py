@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from collab_agentknit import DEFAULT_RELAY, Session
+from agentknit_collab import DEFAULT_RELAY, Session
 
 
 def test_session_from_https_url():

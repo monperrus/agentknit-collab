@@ -64,7 +64,7 @@ def shared_folder(tmp_path: Path) -> Path:
 @pytest.fixture
 def collab_session(shared_folder: Path):
     """Run a relay and a watcher; yield ``(session, shared_folder)``."""
-    from collab_agentknit import Session
+    from agentknit_collab import Session
 
     relay = subprocess.Popen(
         ["node", str(MOCK_RELAY)],
@@ -105,7 +105,7 @@ def collab_session(shared_folder: Path):
 @pytest.fixture
 def collab(collab_session):
     """A started :class:`CollabClient` connected to the running session."""
-    from collab_agentknit import CollabClient
+    from agentknit_collab import CollabClient
 
     session, folder = collab_session
     with CollabClient(session) as client:

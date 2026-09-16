@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from collab_agentknit import build_tools
-from collab_agentknit._bridge import CollabError
+from agentknit_collab import build_tools
+from agentknit_collab._bridge import CollabError
 
 
 class FakeCollab:

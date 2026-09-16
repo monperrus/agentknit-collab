@@ -1,12 +1,19 @@
-# collab-agentknit
+# agentknit-collab
 
 A proof-of-concept coding agent, built on [agentknit](https://pypi.org/project/agentknit/),
 whose `read_file` / `write_file` / `update_file` / `list_files` tools run **on a
 [`@gakoy/collab`](https://github.com/monperrus/collab) session instead of the
 local filesystem**. 🧶
 
-The agent never calls `open()`. Every read, write and edit is an operation on
-the Yjs document that a human is editing live in the browser — the agent is a
+This is a good idea because an agent editing files on disk while a human
+edits the same files in an editor is a [lost update
+problem](https://www.monperrus.net/martin/lost-update-problem-humans-ai-agents):
+whoever saves last silently overwrites the other's changes. Routing every
+agent edit through the same CRDT session the human's editor uses removes the
+race entirely — both sides merge like two humans co-editing, instead of
+racing to write the same file.
+
+How? The agent never calls `open()`. Every read, write and edit is an operation on the Yjs document that a human is editing live in the browser — the agent is a
 peer of the collaborative session, not a competing writer on disk.
 
 ```
@@ -21,19 +28,6 @@ peer of the collaborative session, not a competing writer on disk.
         ▼
    gakoy-collab watcher  ────  the file on disk 💾
 ```
-
-## Why
-
-An agent that writes files on disk and a human who edits the same files in an
-editor is the [lost update problem](https://www.monperrus.net/martin/lost-update-problem-humans-ai-agents).
-`gakoy-collab` already solves it for the file on disk with a CRDT. This
-prototype goes one step further: the agent stops writing to disk at all and
-edits the shared document directly, so its edits merge with the human's the
-same way two humans' edits merge. ✍️🤝🤖
-
-`update_file` in particular is applied as a CRDT delete/insert on the exact
-region, so a human typing elsewhere in the same file at the same time keeps both
-their text and their cursor.
 
 ## Install
 
@@ -59,10 +53,10 @@ it opens a REPL — the natural mode here, since the human on the other side
 keeps editing between the agent's turns: 💬
 
 ```bash
-collab-agent --url 'https://collab.gakoy.com/?token=3f9c1e7a2b4d6f80'
+agentknit-collab --url 'https://collab.gakoy.com/?token=3f9c1e7a2b4d6f80'
 
-collab-agent --url '…' 'Rename greet() to hello() everywhere'   # one task, then exit
-collab-agent --url '…' --list --json                            # what the session shares
+agentknit-collab --url '…' 'Rename greet() to hello() everywhere'   # one task, then exit
+agentknit-collab --url '…' --list --json                            # what the session shares
 ```
 
 `--model` / `--endpoint` / `--auth` are passed through to agentknit, so any
@@ -92,7 +86,7 @@ or `COLLAB_REPO=…`.
 ### As a library
 
 ```python
-from collab_agentknit import CollabClient, Session, build_tools, SYSTEM_PROMPT_SUPPLEMENT
+from agentknit_collab import CollabClient, Session, build_tools, SYSTEM_PROMPT_SUPPLEMENT
 from agentknit import run_agent
 
 with CollabClient(Session.from_url(editor_url)) as collab:

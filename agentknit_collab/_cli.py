@@ -18,7 +18,7 @@ DEFAULT_ENDPOINT = "run:///home/martin/bin/claude-sonnet-5-completions.py"
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="collab-agent",
+        prog="agentknit-collab",
         description="A coding agent whose file tools run on a gakoy-collab session "
                     "instead of the local filesystem. Without a task, it opens a REPL.",
     )
@@ -45,7 +45,7 @@ def build_schema(tools: list[Tool], args: argparse.Namespace, files: list[str]) 
         "endpoint": args.endpoint,
         "inferred_tool_schema": tool_schema,
         "tool_dispatch": tool_dispatch,
-        "display_name": f"collab-agent ({len(files)} shared files)",
+        "display_name": f"agentknit-collab ({len(files)} shared files)",
     }
     if args.auth is not None:
         schema["auth"] = args.auth
@@ -60,14 +60,14 @@ def main(argv: list[str] | None = None) -> int:
     elif args.token:
         session = Session(token=args.token, relay=args.relay)
     else:
-        print("collab-agent: pass --url or --token (see the gakoy-collab output)", file=sys.stderr)
+        print("agentknit-collab: pass --url or --token (see the gakoy-collab output)", file=sys.stderr)
         return 2
 
     with CollabClient(session, quiet=not args.verbose) as collab:
         try:
             files = collab.wait_ready()
         except CollabError as e:
-            print(f"collab-agent: {e}", file=sys.stderr)
+            print(f"agentknit-collab: {e}", file=sys.stderr)
             return 1
 
         if args.list:

@@ -10,7 +10,7 @@ from __future__ import annotations
 import time
 from pathlib import Path
 
-from collab_agentknit import build_tools
+from agentknit_collab import build_tools
 
 from conftest import requires_stack
 
