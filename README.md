@@ -72,8 +72,8 @@ a previous REPL session (with its `--url`).
 ### In one command, on the current directory
 
 `agentknit-collab.sh` sets up the whole thing for the folder you are in: it
-starts a session on it (a local relay, so nothing leaves the machine) and runs
-the agent against that session. 🏃
+shares it on `collab.gakoy.com`, opens the editor window so you can edit
+alongside, and runs the agent against that session. 🏃
 
 ```bash
 cd ./my-project
@@ -81,8 +81,9 @@ cd ./my-project
 /path/to/agentknit-collab.sh 'Rename greet() to hello() everywhere'
 /path/to/agentknit-collab.sh --list
 
-# share the session with a human instead of keeping it local:
-COLLAB_RELAY=wss://collab.gakoy.com /path/to/agentknit-collab.sh '…'
+# another relay, or a throwaway one on this machine (offline, no editor):
+COLLAB_RELAY=wss://collab.example.org /path/to/agentknit-collab.sh '…'
+COLLAB_RELAY=local /path/to/agentknit-collab.sh '…'
 ```
 
 It needs a checkout of the `collab` repository for the watcher — `../collab`,
