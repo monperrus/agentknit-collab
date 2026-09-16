@@ -54,17 +54,20 @@ npx @gakoy/collab ./my-project
 # Editor   : https://collab.gakoy.com/?token=3f9c1e7a2b4d6f80
 ```
 
-Point the agent at the same session, with the URL it printed:
+Point the agent at the same session, with the URL it printed. Without a task
+it opens a REPL — the natural mode here, since the human on the other side
+keeps editing between the agent's turns: 💬
 
 ```bash
-collab-agent --url 'https://collab.gakoy.com/?token=3f9c1e7a2b4d6f80' \
-    'Rename the function greet() to hello() everywhere'
+collab-agent --url 'https://collab.gakoy.com/?token=3f9c1e7a2b4d6f80'
 
-collab-agent --url '…' --list --json     # what the session shares
+collab-agent --url '…' 'Rename greet() to hello() everywhere'   # one task, then exit
+collab-agent --url '…' --list --json                            # what the session shares
 ```
 
 `--model` / `--endpoint` / `--auth` are passed through to agentknit, so any
-OpenAI-compatible `/chat/completions` endpoint works.
+OpenAI-compatible `/chat/completions` endpoint works. `--session <id>` resumes
+a previous REPL session (with its `--url`).
 
 ### In one command, on the current directory
 
@@ -74,6 +77,7 @@ the agent against that session. 🏃
 
 ```bash
 cd ./my-project
+/path/to/agentknit-collab.sh                                   # REPL
 /path/to/agentknit-collab.sh 'Rename greet() to hello() everywhere'
 /path/to/agentknit-collab.sh --list
 

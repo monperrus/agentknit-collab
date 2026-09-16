@@ -4,8 +4,9 @@
 # edits the shared documents. Nothing the agent does touches the filesystem —
 # the files change because the watcher is a peer of the same session.
 #
-#   ./agentknit-collab.sh "Rename greet() to hello() everywhere"
-#   ./agentknit-collab.sh --list
+#   ./agentknit-collab.sh                                   interactive (default)
+#   ./agentknit-collab.sh "Rename greet() to hello() everywhere"   one task, then exit
+#   ./agentknit-collab.sh --list                            what the session shares
 #
 # By default the session runs on a local relay, so nothing leaves the machine
 # and there is no browser editor. Set COLLAB_RELAY to a real relay to share the
@@ -21,11 +22,6 @@ set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 FOLDER=$PWD
 export COLLAB_REPO=${COLLAB_REPO:-$(cd "$HERE/.." && pwd)/collab}
-
-if [ $# -eq 0 ]; then
-  echo "Usage: $(basename "$0") <task>|--list" >&2
-  exit 2
-fi
 
 WORK=$(mktemp -d)
 trap 'kill ${RELAY_PID:-} ${WATCHER_PID:-} 2>/dev/null || true; rm -rf "$WORK"' EXIT
@@ -50,9 +46,10 @@ echo "Shared folder : $FOLDER"
 echo "Editor URL    : $URL"
 echo
 
-if [ "$1" = "--list" ]; then
+if [ $# -eq 0 ]; then
+  collab-agent --url "$URL"          # REPL
+elif [ "$1" = "--list" ]; then
   collab-agent --url "$URL" --list
-  exit 0
+else
+  collab-agent --url "$URL" "$*"
 fi
-
-collab-agent --url "$URL" "$*"
