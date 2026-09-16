@@ -1,0 +1,21 @@
+{
+  "name": "collab-agentknit-bridge",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Localhost HTTP bridge exposing a gakoy-collab session to a Python coding agent.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Martin Monperrus",
+  "bin": {
+    "collab-bridge": "collab-bridge.js"
+  },
+  "scripts": {
+    "check": "node --check collab-bridge.js && node --check merge.js && node --check test/mock-relay.js"
+  },
+  "dependencies": {
+    "@hocuspocus/provider": "^2.15.3",
+    "@hocuspocus/server": "^2.15.3",
+    "ws": "^8.18.3",
+    "yjs": "^13.6.29"
+  }
+}
