@@ -23,6 +23,7 @@
 import http from 'http'
 import WebSocket from 'ws'
 import { HocuspocusProvider } from '@hocuspocus/provider'
+import { SecureSession } from './secure.js'
 import * as Y from 'yjs'
 import { setText } from './merge.js'
 
@@ -36,11 +37,15 @@ function arg(name, fallback) {
 if (process.argv.includes('--help') || process.argv.includes('-h')) {
   console.log(`Usage: collab-bridge.js --token <token> [--relay wss://collab.gakoy.com] [--port 0]
 
-Expose a gakoy-collab session as a localhost HTTP API for a coding agent.`)
+Expose a gakoy-collab session as a localhost HTTP API for a coding agent.
+For an end-to-end encrypted session, pass its key in COLLAB_KEY.`)
   process.exit(0)
 }
 
 const TOKEN = arg('token')
+// Key of an end-to-end encrypted session. Read from the environment, because
+// other users of the machine can read the arguments of a process.
+const KEY = process.env.COLLAB_KEY
 const RELAY_WS = arg('relay', 'wss://collab.gakoy.com').replace(/\/$/, '')
 const PORT = Number(arg('port', '0'))
 const HOST = '127.0.0.1'
@@ -70,7 +75,12 @@ function setTree(tree) {
   treeWaiters.splice(0).forEach(resolve => resolve(tree))
 }
 
+const secure = KEY && new SecureSession({
+  relay: RELAY_WS, token: TOKEN, key: KEY, WebSocketImpl: WebSocket, onTree: setTree,
+})
+
 async function watchFileTree() {
+  if (secure) return // the tree comes through the encrypted session
   // Same endpoint the browser editor uses to populate its explorer.
   for (;;) {
     try {
@@ -121,6 +131,18 @@ function flatten(nodes, out = []) {
 
 const docs = new Map()
 
+// The part of HocuspocusProvider this file uses, for an encrypted session.
+function secureProvider(path, ydoc) {
+  const provider = { isSynced: false, unsyncedChanges: 0, destroy: () => secure.leave(path) }
+  secure.join(path, ydoc).synced.then(() => { provider.isSynced = true })
+  ydoc.on('update', (update, origin) => {
+    if (origin === secure) return
+    provider.unsyncedChanges++
+    secure.sync(path).then(() => { provider.unsyncedChanges-- })
+  })
+  return provider
+}
+
 function join(path) {
   let entry = docs.get(path)
   if (entry) return entry
@@ -130,7 +152,7 @@ function join(path) {
   let lastUpdate = 0
   ydoc.on('update', () => { lastUpdate = Date.now() })
 
-  const provider = new HocuspocusProvider({
+  const provider = secure ? secureProvider(path, ydoc) : new HocuspocusProvider({
     url: `${RELAY_WS}/${TOKEN}/${path}`,
     name: `${TOKEN}/${path}`,
     document: ydoc,

@@ -23,8 +23,8 @@ def build_parser() -> argparse.ArgumentParser:
                     "instead of the local filesystem. Without a task, it opens a REPL.",
     )
     parser.add_argument("task", nargs="?", help="Task to run once, instead of the REPL.")
-    parser.add_argument("--url", help="Editor URL printed by gakoy-collab (carries the token).")
-    parser.add_argument("--token", help="Session token, if not passing --url.")
+    parser.add_argument("--url", help="Editor URL printed by gakoy-collab (carries the token and the key).")
+    parser.add_argument("--token", help="Session token, if not passing --url (unencrypted sessions only).")
     parser.add_argument("--relay", default=DEFAULT_RELAY, help=f"Relay URL (default: {DEFAULT_RELAY}).")
     parser.add_argument("--model", default=DEFAULT_MODEL, help="Model name.")
     parser.add_argument("--endpoint", default=DEFAULT_ENDPOINT, help="OpenAI-compatible endpoint.")

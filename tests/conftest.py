@@ -11,7 +11,6 @@ from __future__ import annotations
 import json
 import os
 import re
-import secrets
 import shutil
 import socket
 import subprocess
@@ -61,9 +60,9 @@ def shared_folder(tmp_path: Path) -> Path:
     return folder
 
 
-@pytest.fixture
-def collab_session(shared_folder: Path):
-    """Run a relay and a watcher; yield ``(session, shared_folder)``."""
+@pytest.fixture(params=["e2ee", "plain"])
+def collab_session(shared_folder: Path, request: pytest.FixtureRequest):
+    """Run a relay and a watcher; yield ``(session, shared_folder)``, encrypted and not."""
     from agentknit_collab import Session
 
     relay = subprocess.Popen(
@@ -75,10 +74,10 @@ def collab_session(shared_folder: Path):
     port = json.loads(relay.stdout.readline())["port"]
     _wait_for_port(port)
 
-    token = secrets.token_hex(16)
     watcher = subprocess.Popen(
         ["node", str(COLLAB_REPO / "watcher.js"), str(shared_folder),
-         f"ws://127.0.0.1:{port}", "--no-window"],
+         f"ws://127.0.0.1:{port}", "--no-window",
+         *([] if request.param == "e2ee" else ["--no-e2ee"])],
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, cwd=COLLAB_REPO,
     )
     assert watcher.stdout is not None
@@ -87,12 +86,13 @@ def collab_session(shared_folder: Path):
     deadline = time.monotonic() + 15
     while "[ctrl] connected" not in printed and time.monotonic() < deadline:
         printed += watcher.stdout.readline()
-    match = re.search(r"token=([0-9a-f]+)", printed)
-    assert match, f"no token in watcher output: {printed!r}"
-    token = match.group(1)
+    match = re.search(r"Editor\s*: (\S+)", printed)
+    assert match, f"no URL in watcher output: {printed!r}"
+    session = Session.from_url(match.group(1))
+    assert bool(session.key) == (request.param == "e2ee")
 
     try:
-        yield Session(token=token, relay=f"ws://127.0.0.1:{port}"), shared_folder
+        yield session, shared_folder
     finally:
         for process in (watcher, relay):
             process.terminate()

@@ -16,7 +16,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -31,10 +31,11 @@ class CollabError(RuntimeError):
 
 @dataclass
 class Session:
-    """A collab session, identified by its relay and its token."""
+    """A collab session: its relay, its token and, when end-to-end encrypted, its key."""
 
     token: str
     relay: str = DEFAULT_RELAY
+    key: str | None = field(default=None, repr=False)
 
     @classmethod
     def from_url(cls, url: str) -> "Session":
@@ -44,13 +45,16 @@ class Session:
         'abc'
         >>> Session.from_url("https://collab.gakoy.com/?token=abc").relay
         'wss://collab.gakoy.com'
+        >>> Session.from_url("https://collab.gakoy.com/?token=abc#key=xyz").key
+        'xyz'
         """
         parts = urllib.parse.urlsplit(url)
         token = urllib.parse.parse_qs(parts.query).get("token", [""])[0]
         if not token:
             raise ValueError(f"no token in session URL: {url}")
+        key = urllib.parse.parse_qs(parts.fragment).get("key", [None])[0]
         scheme = "wss" if parts.scheme == "https" else "ws"
-        return cls(token=token, relay=f"{scheme}://{parts.netloc}")
+        return cls(token=token, relay=f"{scheme}://{parts.netloc}", key=key)
 
 
 class CollabClient:
@@ -93,6 +97,9 @@ class CollabClient:
             raise CollabError(f"bridge not found at {self.bridge_js}")
 
         env = dict(os.environ)
+        env.pop("COLLAB_KEY", None)
+        if self.session.key:
+            env["COLLAB_KEY"] = self.session.key
         if self.quiet:
             env["COLLAB_BRIDGE_QUIET"] = "1"
         self._process = subprocess.Popen(

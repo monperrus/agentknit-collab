@@ -40,7 +40,7 @@ fi
 node "$COLLAB_REPO/watcher.js" "$FOLDER" "$RELAY" "${WINDOW[@]}" > "$WORK/watcher.log" 2>&1 &
 WATCHER_PID=$!
 until grep -q 'ctrl. connected' "$WORK/watcher.log" 2>/dev/null; do sleep 0.2; done
-URL=$(grep -o 'https\?://[^ ]*token=[0-9a-f]*' "$WORK/watcher.log")
+URL=$(grep -o 'https\?://[^ ]*token=[^ ]*' "$WORK/watcher.log")
 
 echo "Shared folder : $FOLDER"
 echo "Editor URL    : $URL"
